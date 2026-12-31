@@ -16,7 +16,7 @@ const POINTS=[
 const ROOMS=[['ent','כניסה'],['front','דלפק'],['bar','בריסטה'],['lap','שולחן עבודה'],['north','ספסל פנימי'],['bench','ספסל לרחוב'],['wc','שירותים']];
 const by=Object.fromEntries(POINTS.map(p=>[p.id,p])),$=i=>document.getElementById(i),cv=$('view'),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const gl=cv.getContext('webgl2',{antialias:false,alpha:false}),RAD=Math.PI/180;
-let cur=by.ent,mode='d',lamps=1,yaw=cur.yaw*RAD,pitch=-5*RAD,fov=1,mix=0,busy=false,dirty=true,vx=0,vy=0;
+let cur=by.front,mode='d',lamps=1,yaw=cur.yaw*RAD,pitch=-5*RAD,fov=1,mix=0,busy=false,dirty=true,vx=0,vy=0;
 const st=()=>mode+lamps,say=t=>{$('msg').textContent=t;$('msg').style.opacity=t?1:0};
 const VS=`#version 300 es
 in vec2 a;out vec2 p;void main(){p=a;gl_Position=vec4(a,0,1);}`;
@@ -83,10 +83,10 @@ $('lamp').onclick=()=>light(mode,lamps?0:1);
 // ---- input
 const drag=new Map();let pinch=0,moved=0;
 cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);drag.set(e.pointerId,[e.clientX,e.clientY]);vx=vy=0;moved=0;pinch=0};
-cv.onpointermove=e=>{const o=drag.get(e.pointerId);if(!o||busy||card)return;const n=[e.clientX,e.clientY];drag.set(e.pointerId,n);
+cv.onpointermove=e=>{const o=drag.get(e.pointerId);if(!o||busy||(card&&card.q))return;const n=[e.clientX,e.clientY];drag.set(e.pointerId,n);
  if(drag.size===2){const[a,b]=[...drag.values()],q=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)fov=Math.max(.4,Math.min(1.25,fov*pinch/q));pinch=q;dirty=true;return}
  const k=2*tans()[0]/cv.clientWidth,dx=n[0]-o[0],dy=n[1]-o[1];vx=-dx*k;vy=dy*k;yaw+=vx;pitch=clamp(pitch+vy);moved+=Math.abs(dx)+Math.abs(dy);if(moved>60)$('hint').style.opacity=0;dirty=true};
-cv.onpointerup=cv.onpointercancel=e=>{drag.delete(e.pointerId);pinch=0;if(calm)vx=vy=0;if(card&&e.type==='pointerup')act(hot)};
+cv.onpointerup=cv.onpointercancel=e=>{drag.delete(e.pointerId);pinch=0;if(calm)vx=vy=0;if(card&&e.type==='pointerup'&&moved<12)act(hot)};
 cv.addEventListener('wheel',e=>{e.preventDefault();fov=Math.max(.4,Math.min(1.25,fov*Math.exp(e.deltaY*.0011)));dirty=true},{passive:false});
 cv.onkeydown=e=>{const k={ArrowLeft:[-.07,0],ArrowRight:[.07,0],ArrowUp:[0,.05],ArrowDown:[0,-.05]}[e.key];if(k){e.preventDefault();yaw+=k[0];pitch=clamp(pitch+k[1]);dirty=true}if(e.key==='+'||e.key==='='){fov=Math.max(.4,fov*.9);dirty=true}if(e.key==='-'){fov=Math.min(1.25,fov*1.1);dirty=true}};
 addEventListener('resize',()=>dirty=true);
@@ -156,9 +156,9 @@ function cardFrame(){const[w,h]=fit(),q=card.q;let b;if(q){b={F:toPlan(qrot(q,[0
  follow(Math.atan2(b.F[1],b.F[0]));const was=hot;hot=aim(b.F);if(hot==='menu')hot='';if(hot!==was)card.t=performance.now();menu();const held=hot&&!busy?(performance.now()-card.t)/1400:0;if(held>=1){card.t=performance.now()+1e4;act(hot)}
  const hw=w>>1,ty=Math.tan(45*RAD),tx=ty*hw/h,P=new Float32Array([1/tx,0,0,0,0,1/ty,0,0,0,0,-1,-1,0,0,-.02,0]);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.disable(gl.DEPTH_TEST);
  for(const x of[0,hw])eye([x,0,hw,h],P,b,[b.F],1+1.8*Math.max(0,Math.min(1,held)));gl.enable(gl.SCISSOR_TEST);gl.scissor(hw-2,0,4,h);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);gl.disable(gl.SCISSOR_TEST)}
-async function enterCard(){try{if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission&&await DeviceOrientationEvent.requestPermission()!=='granted'){say('בלי אישור לחיישן התנועה אי אפשר להיכנס ל-VR');setTimeout(()=>say(''),3500);return}}catch(e){}
+async function enterCard(){let still=false;try{if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission&&await DeviceOrientationEvent.requestPermission()!=='granted')still=true}catch(e){still=true}
  if(!vrg)vrSetup();vrg.key='';card={t:performance.now()};document.body.classList.add('card');addEventListener('deviceorientation',onTurn);try{await document.documentElement.requestFullscreen?.({navigationUI:'hide'})}catch(e){}try{await screen.orientation?.lock?.('landscape')}catch(e){}
- try{card&&(card.lock=await navigator.wakeLock?.request('screen'))}catch(e){}say(innerWidth<innerHeight?'סובבו את הטלפון לרוחב והכניסו אותו למשקפת':'מסתכלים על עיגול או כפתור כדי לבחור');setTimeout(()=>say(''),4500)}
+ try{card&&(card.lock=await navigator.wakeLock?.request('screen'))}catch(e){}say(still?'אין גישה לחיישן התנועה. גוררים עם האצבע כדי להסתכל מסביב':innerWidth<innerHeight?'סובבו את הטלפון לרוחב והכניסו אותו למשקפת':'מסתכלים על עיגול או כפתור כדי לבחור');setTimeout(()=>say(''),4500)}
 function quitCard(){if(!card)return;card.lock?.release?.();card=null;removeEventListener('deviceorientation',onTurn);document.body.classList.remove('card');yaw=lastHead;pitch=-5*RAD;hot='';dirty=true;try{screen.orientation?.unlock?.();if(document.fullscreenElement)document.exitFullscreen()}catch(e){}}
 $('quit').onclick=quitCard;document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&card&&card.full)quitCard();else if(card)card.full=!!document.fullscreenElement});
 let headset=false;const phone=matchMedia('(pointer:coarse)').matches;navigator.xr?.isSessionSupported?.('immersive-vr').then(ok=>headset=ok).catch(()=>{});
