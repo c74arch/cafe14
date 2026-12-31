@@ -16,8 +16,8 @@ const POINTS=[
 const ROOMS=[['ent','כניסה'],['front','דלפק'],['bar','בריסטה'],['lap','שולחן עבודה'],['north','ספסל פנימי'],['bench','ספסל לרחוב'],['wc','שירותים']];
 const by=Object.fromEntries(POINTS.map(p=>[p.id,p])),$=i=>document.getElementById(i),cv=$('view'),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const gl=cv.getContext('webgl2',{antialias:false,alpha:false}),RAD=Math.PI/180;
-let cur=by.front,mode='d',lamps=1,yaw=cur.yaw*RAD,pitch=-5*RAD,fov=1,mix=0,busy=false,dirty=true,vx=0,vy=0;
-const st=()=>mode+lamps,say=t=>{$('msg').textContent=t;$('msg').style.opacity=t?1:0};
+let cur=by.front,yaw=cur.yaw*RAD,pitch=-5*RAD,fov=1,mix=0,busy=false,dirty=true,vx=0,vy=0;
+const st=()=>'d1',say=t=>{$('msg').textContent=t;$('msg').style.opacity=t?1:0};
 const VS=`#version 300 es
 in vec2 a;out vec2 p;void main(){p=a;gl_Position=vec4(a,0,1);}`;
 const FS=`#version 300 es
@@ -42,7 +42,7 @@ function fill(s,key,strip){const size=strip.naturalWidth;
  for(const[a,b]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D_ARRAY,a,b);dirty=true}
 const key=(id=cur.id,s=st())=>id+'_'+s;
 async function sharpen(){const k=key();try{const im=await load(k,'l');while(busy)await new Promise(r=>setTimeout(r,60));if(key()===k&&slots[0].size!==im.naturalWidth)fill(slots[0],k,im)}catch(e){}}
-function ahead(){for(const l of cur.links)getSmall(key(l)).catch(()=>{});for(const s of['d0','d1','e0','e1'])getSmall(key(cur.id,s)).catch(()=>{})}
+function ahead(){for(const l of cur.links)getSmall(key(l)).catch(()=>{});}
 // ---- view
 // a near point is marked no closer than 3 m, so that its ring stays clear of the buttons
 const spotAt=id=>{const g=by[id].p,x=(g[0]-cur.p[0])/100,y=(g[1]-cur.p[1])/100,k=Math.max(1,3/Math.hypot(x,y));return[x*k,y*k,(8-cur.p[2])/100]};
@@ -59,27 +59,23 @@ function draw(){const[w,h]=fit();gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.view
 const clamp=p=>Math.max(-85*RAD,Math.min(85*RAD,p));
 function loop(){if(xr)return;requestAnimationFrame(loop);if(card){cardFrame();return}
  if(Math.abs(vx)+Math.abs(vy)>1e-5&&!drag.size){yaw+=vx;pitch=clamp(pitch+vy);vx*=.92;vy*=.92;dirty=true}if(dirty&&slots[0].tex){dirty=false;draw()}}
-// ---- moving between points, day and evening, lamps
+// ---- moving between points
 function ui(){$('where').textContent=cur.name;
  for(const b of $('rooms').children){const on=b.dataset.to===cur.id;b.setAttribute('aria-current',on);if(on)b.scrollIntoView({inline:'center',block:'nearest',behavior:calm?'auto':'smooth'})}
  $('spots').replaceChildren(...cur.links.map(id=>{const b=document.createElement('button');b.dataset.to=id;b.append(document.createElement('i'));const s=document.createElement('span');s.textContent=by[id].name;b.append(s);b.setAttribute('aria-label','ללכת אל '+by[id].name);b.onclick=()=>go(id,true);return b}));
  for(const c of document.querySelectorAll('#map .pt'))c.setAttribute('fill',c.dataset.to===cur.id?'#b9c388':'#f6f2e9');
- for(const b of document.querySelectorAll('#light [data-m]'))b.setAttribute('aria-pressed',b.dataset.m===mode);$('lamp').setAttribute('aria-pressed',!!lamps);$('lamp').lastElementChild.textContent=lamps?'אורות דולקים':'אורות כבויים';dirty=true}
+ dirty=true}
 const tween=(ms,f)=>new Promise(r=>{const t0=performance.now();(function s(n){const t=Math.min(1,Math.max(0,(n-t0)/ms));f(t<.5?2*t*t:1-(2-2*t)**2/2);dirty=true;t<1?raf(s):r()})(t0)});
 async function show(k){const slow=setTimeout(()=>say('טוען'),350);try{const im=await getSmall(k);fill(slots[1],k,im)}finally{clearTimeout(slow);say('')}}
 const swap=()=>{slots=[slots[1],slots[0]];mix=0;gl.deleteTexture(slots[1].tex);slots[1]={tex:null,key:null,size:0}};
 const failed=()=>{say('התמונה לא נטענה. נסו שוב');setTimeout(()=>say(''),2500);mix=0;fov=1};
-const hash=()=>history.replaceState(null,'','#'+cur.id+(st()==='d1'?'':'-'+st()));
+const hash=()=>history.replaceState(null,'','#'+cur.id);
 async function go(id,walk){if(busy||id===cur.id)return;busy=true;vx=vy=0;dirty=true;$('hint').style.opacity=0;const to=by[id];
  try{await show(key(id));
   const y0=yaw,p0=pitch,aimY=walk?Math.atan2(to.p[1]-cur.p[1],to.p[0]-cur.p[0]):to.yaw*RAD;let dy=(aimY-y0)%(2*Math.PI);if(dy>Math.PI)dy-=2*Math.PI;if(dy<-Math.PI)dy+=2*Math.PI;
   if(xr||card)await tween(450,t=>{mix=t});else if(calm){yaw=y0+(walk?0:dy);mix=1}else if(walk){await tween(420,t=>{yaw=y0+dy*t;pitch=p0+(-5*RAD-p0)*t});await tween(620,t=>{fov=1-.38*t;mix=Math.max(0,(t-.35)/.65)})}else await tween(600,t=>{yaw=y0+dy*t;pitch=p0+(-5*RAD-p0)*t;mix=t});
   swap();cur=to;hash();ui();if(!calm&&walk&&!xr&&!card)await tween(260,t=>{fov=.86+.14*t});fov=1}
  catch(e){failed()}busy=false;dirty=true;sharpen();ahead()}
-async function light(m,l){if(busy||(m===mode&&l===lamps))return;busy=true;const om=mode,ol=lamps;mode=m;lamps=l;
- try{await show(key());ui();await tween(calm?1:650,t=>{mix=t});swap();hash()}catch(e){mode=om;lamps=ol;ui();failed()}busy=false;dirty=true;sharpen();ahead()}
-for(const b of document.querySelectorAll('#light [data-m]'))b.onclick=()=>light(b.dataset.m,b.dataset.m==='e'&&mode==='d'?1:lamps);
-$('lamp').onclick=()=>light(mode,lamps?0:1);
 // ---- input
 const drag=new Map();let pinch=0,moved=0;
 cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);drag.set(e.pointerId,[e.clientX,e.clientY]);vx=vy=0;moved=0;pinch=0};
@@ -94,13 +90,13 @@ $('rooms').append(...ROOMS.map(([to,name])=>{const b=document.createElement('but
 const box=(x0,n0,x1,n1,r=0)=>`<rect x="${x0}" y="${893-n1}" width="${x1-x0}" height="${n1-n0}" rx="${r}"/>`;
 $('map').innerHTML='<g fill="none" stroke="#f6f2e9" stroke-width="13" stroke-linecap="square"><path d="M0 361V0H789V893H0V577"/></g><g fill="#f6f2e9" fill-opacity=".3"><path d="M350 213H590V712H520V273H380V652H450V712H350Q320 712 320 682V243Q320 213 350 213Z"/>'+box(590,181,789,680)+box(33,0,789,45)+box(104,848,530,893)+box(75,535,175,715,6)+'<circle cx="77" cy="663" r="35"/><circle cx="192" cy="663" r="35"/>'+[300,420,540,750].map(x=>`<circle cx="${x}" cy="818" r="30"/>`).join('')+[168,298,428].map(x=>`<circle cx="${x}" cy="75" r="30"/>`).join('')+'</g><g id="me"><path d="M0 0L130 -80A152 152 0 0 1 130 80Z" fill="#b9c388" fill-opacity=".55"/></g>'+POINTS.map(p=>`<circle class="pt" data-to="${p.id}" cx="${p.p[0]}" cy="${p.p[1]}" r="20"/>`).join('');
 for(const c of document.querySelectorAll('#map .pt')){c.style.cursor='pointer';c.onclick=()=>go(c.dataset.to,false)}
-const read=()=>{const[a,b]=location.hash.slice(1).split('-');return[by[a],/^[de][01]$/.test(b||'')?b:'d1']};
+const read=()=>by[location.hash.slice(1).split('-')[0]];
 async function start(){
  if(!gl){say('הדפדפן הזה לא תומך בתצוגת תלת-ממד. נסו דפדפן אחר או מכשיר אחר');return}
- const[h,s]=read();if(h){cur=h;yaw=h.yaw*RAD}mode=s[0];lamps=+s[1];setup();ui();
+ const h=read();if(h){cur=h;yaw=h.yaw*RAD}setup();ui();
  try{fill(slots[0],key(),await getSmall(key()));setTimeout(()=>$('hint').style.opacity=0,7000);say('');loop();sharpen();ahead()}catch(e){say('התמונות לא נטענו. רעננו את הדף')}}
 cv.addEventListener('webglcontextlost',e=>e.preventDefault());cv.addEventListener('webglcontextrestored',()=>{setup();vrg=null;getSmall(key()).then(i=>{fill(slots[0],key(),i);sharpen()})});
-addEventListener('hashchange',async()=>{const[h,s]=read();if(s!==st())await light(s[0],+s[1]);if(h)go(h.id,false)});
+addEventListener('hashchange',()=>{const h=read();if(h)go(h.id,false)});
 
 // ---- virtual reality: the same pictures all around the viewer, in a headset or in a phone viewer
 let xr=null,xrSpace=null,xrYaw=0,vrg=null,lastHead=0,card=null,hot='';
@@ -125,11 +121,11 @@ function menu(){const k=cur.id+st()+hot;if(k===vrg.key)return;vrg.key=k;const R=
  vrg.menu=canvasTex(MENU.w,MENU.h,c=>{c.fillStyle='#191a18ea';c.beginPath();c.roundRect(0,0,MENU.w,MENU.h,44);c.fill();c.font='600 40px Assistant,Arial';
   const row=(items,y)=>{const ws=items.map(i=>c.measureText(i[1]).width+62),tot=ws.reduce((a,b)=>a+b,0)+14*(items.length-1);let x=MENU.w/2+tot/2;items.forEach((it,n)=>{const w=ws[n];x-=w;const on=it[2],h=hot===it[0];pill(c,x,y,w,96,on?'#f6f2e9':h?'#b9c388':'#3a3c36');c.fillStyle=on||h?'#191a18':'#f6f2e9';c.fillText(it[1],x+w/2,y+51);R.push([it[0],x,y,w,96]);x-=14})};
   const r=ROOMS.map(([i,n])=>['room:'+i,n,cur.id===i]);row(r.slice(0,4),36);row(r.slice(4),160);
-  row([['light:d','יום',mode==='d'],['light:e','ערב',mode==='e'],['lamp:x',lamps?'לכבות אורות':'להדליק אורות',false],['exit','יציאה',false]],310)},vrg.menu);MENU.rects=R}
+  row([['exit','יציאה',false]],310)},vrg.menu);MENU.rects=R}
 const menuFrame=()=>{const p=-43*RAD,c=[Math.cos(MENU.yaw)*Math.cos(p),Math.sin(MENU.yaw)*Math.cos(p),Math.sin(p)],r=[-Math.sin(MENU.yaw),Math.cos(MENU.yaw),0],u=[-Math.cos(MENU.yaw)*Math.sin(p),-Math.sin(MENU.yaw)*Math.sin(p),Math.cos(p)];return{c,r,u,n:c,W:.58,H:.58*MENU.h/MENU.w}};
 function aim(d){const m=menuFrame(),q=dot(d,m.n);if(q>0){const h=d.map(x=>x/q),x=dot(h,m.r)/m.W,y=dot(add(h,m.c,-1),m.u)/m.H;if(Math.abs(x)<1.03&&Math.abs(y)<1.08){const px=(x*.5+.5)*MENU.w,py=(.5-y*.5)*MENU.h,r=MENU.rects.find(r=>px>=r[1]&&px<=r[1]+r[3]&&py>=r[2]&&py<=r[2]+r[4]);return r?r[0]:'menu'}}
  let best='',ba=.985;for(const id of cur.links){const s=spotAt(id);for(const k of[s,add(s,[0,0,.42])]){const a=dot(d,unit(k));if(a>ba){ba=a;best='go:'+id}}}return best}
-function act(t){if(!t||busy)return;const[k,v]=t.split(':');if(k==='go')go(v,true);else if(k==='room')go(v,false);else if(k==='light')light(v,v==='e'&&mode==='d'?1:lamps);else if(k==='lamp')light(mode,lamps?0:1);else if(k==='exit')xr?xr.end():quitCard()}
+function act(t){if(!t||busy)return;const[k,v]=t.split(':');if(k==='go')go(v,true);else if(k==='room')go(v,false);else if(k==='exit')xr?xr.end():quitCard()}
 function follow(hy){lastHead=hy;const dy=wrap(hy-MENU.yaw);if(Math.abs(dy)>50*RAD)MENU.far=1;if(MENU.far){MENU.yaw+=dy*.12;if(Math.abs(dy)<4*RAD)MENU.far=0}}
 function eye(vp,Pm,b,rays,k=1){gl.viewport(...vp);pano(b,[1/Pm[0],1/Pm[5]],add(add(b.F,b.R,Pm[8]/Pm[0]),b.U,Pm[9]/Pm[5]));
  const g=vrg.u;gl.useProgram(vrg.pr);gl.bindVertexArray(vrg.vao);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.uniform3fv(g.F,b.F);gl.uniform3fv(g.R,b.R);gl.uniform3fv(g.U,b.U);gl.uniformMatrix4fv(g.P,false,Pm);gl.uniform1i(g.S,0);
@@ -157,7 +153,7 @@ function cardFrame(){const[w,h]=fit(),q=card.q;let b;if(q){b={F:toPlan(qrot(q,[0
  const hw=w>>1,ty=Math.tan(45*RAD),tx=ty*hw/h,P=new Float32Array([1/tx,0,0,0,0,1/ty,0,0,0,0,-1,-1,0,0,-.02,0]);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.disable(gl.DEPTH_TEST);
  for(const x of[0,hw])eye([x,0,hw,h],P,b,[b.F],1+1.8*Math.max(0,Math.min(1,held)));gl.enable(gl.SCISSOR_TEST);gl.scissor(hw-2,0,4,h);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);gl.disable(gl.SCISSOR_TEST)}
 async function enterCard(){let still=false;try{if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission&&await DeviceOrientationEvent.requestPermission()!=='granted')still=true}catch(e){still=true}
- if(!vrg)vrSetup();vrg.key='';card={t:performance.now()};document.body.classList.add('card');addEventListener('deviceorientation',onTurn);try{await document.documentElement.requestFullscreen?.({navigationUI:'hide'})}catch(e){}try{await screen.orientation?.lock?.('landscape')}catch(e){}
+ if(!vrg)vrSetup();vrg.key='';MENU.yaw=yaw;MENU.far=0;card={t:performance.now()};document.body.classList.add('card');addEventListener('deviceorientation',onTurn);try{await document.documentElement.requestFullscreen?.({navigationUI:'hide'})}catch(e){}try{await screen.orientation?.lock?.('landscape')}catch(e){}
  try{card&&(card.lock=await navigator.wakeLock?.request('screen'))}catch(e){}say(still?'אין גישה לחיישן התנועה. גוררים עם האצבע כדי להסתכל מסביב':innerWidth<innerHeight?'סובבו את הטלפון לרוחב והכניסו אותו למשקפת':'מסתכלים על עיגול או כפתור כדי לבחור');setTimeout(()=>say(''),4500)}
 function quitCard(){if(!card)return;card.lock?.release?.();card=null;removeEventListener('deviceorientation',onTurn);document.body.classList.remove('card');yaw=lastHead;pitch=-5*RAD;hot='';dirty=true;try{screen.orientation?.unlock?.();if(document.fullscreenElement)document.exitFullscreen()}catch(e){}}
 $('quit').onclick=quitCard;document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&card&&card.full)quitCard();else if(card)card.full=!!document.fullscreenElement});
@@ -173,6 +169,6 @@ $('pix').onclick=()=>{if(!$('roll').children.length){PICS.forEach((name,i)=>{con
  $('pics').hidden=false;mark(pic);$('roll').focus()};
 const shut=()=>{$('pics').hidden=true;$('pix').focus();dirty=true};$('shut').onclick=shut;
 $('pics').onkeydown=e=>{if(e.key==='Escape')shut();else if(e.key==='ArrowLeft'){e.preventDefault();toPic(pic+1)}else if(e.key==='ArrowRight'){e.preventDefault();toPic(pic-1)}};
-window.tour={go,light,card:enterCard,quit:quitCard,state:()=>({id:cur.id,st:st(),yaw:+(yaw/RAD).toFixed(1),busy,size:slots[0].size,card:!!card,hot})};
+window.tour={go,card:enterCard,quit:quitCard,state:()=>({id:cur.id,st:st(),yaw:+(yaw/RAD).toFixed(1),busy,size:slots[0].size,card:!!card,hot})};
 start();
 }

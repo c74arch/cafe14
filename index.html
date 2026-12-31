@@ -2,10 +2,10 @@
 <html lang="he" dir="rtl"><head><meta charset="utf-8">
 <title>סיור וירטואלי, קפה 14 מגוריט</title>
 <meta name="robots" content="noindex,nofollow">
-<meta name="description" content="סיור 360 מעלות בקפה 14 מגוריט, ביום ובערב. C74 Creation Architects, הדמיה להמחשה.">
+<meta name="description" content="סיור 360 מעלות בקפה 14 מגוריט. C74 Creation Architects, הדמיה להמחשה.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="סיור וירטואלי, קפה 14 מגוריט">
-<meta property="og:description" content="סיור 360 מעלות, ביום ובערב, גם במשקפי VR. C74 Creation Architects">
+<meta property="og:description" content="סיור 360 מעלות, גם במשקפי VR. C74 Creation Architects">
 <meta property="og:url" content="https://c74arch.github.io/cafe14/">
 <meta property="og:image" content="https://c74arch.github.io/cafe14/cover.jpg">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
@@ -29,19 +29,15 @@ h1{margin:0;font-size:24px;line-height:1.1;font-weight:700}header p{margin:3px 0
 #spots span{position:absolute;bottom:52px;left:50%;transform:translateX(-50%);white-space:nowrap;background:var(--glass);padding:3px 10px;border-radius:14px}
 #spots button:hover i,#spots button:focus-visible i{background:var(--olive)}
 #foot{position:fixed;bottom:0;left:0;right:0;padding:44px 0 max(14px,env(safe-area-inset-bottom));background:linear-gradient(#191a1800,#191a18cc);pointer-events:none;display:flex;flex-direction:column;gap:10px}
-#light{align-self:center;display:flex;gap:8px;pointer-events:auto}
-#light>div,#lamp{display:flex;align-items:center;gap:4px;padding:4px;border-radius:26px;background:var(--glass)}
-#light button{min-height:44px;padding:0 16px;border-radius:22px;background:none;display:inline-flex;align-items:center;gap:8px}
-#light [aria-pressed=true]{background:var(--ink);color:var(--deep)}#lamp{padding:4px 18px!important;min-height:52px!important}#lamp[aria-pressed=true]{background:var(--brass)!important;color:#1f1607}
 svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 nav{display:flex;gap:6px;justify-content:safe center;overflow-x:auto;scrollbar-width:none;padding:2px 16px;pointer-events:auto}nav::-webkit-scrollbar{display:none}
 nav button{flex:none;min-height:44px;padding:0 16px;border-radius:22px;background:var(--glass)}nav button[aria-current=true]{background:var(--ink);color:var(--deep)}
 #msg{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--glass);padding:12px 20px;border-radius:24px;text-align:center;transition:opacity .4s;pointer-events:none;max-width:86vw}
-#hint{position:fixed;left:50%;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 124px);transform:translateX(-50%);background:var(--glass);padding:8px 16px;border-radius:20px;white-space:nowrap;transition:opacity .6s;pointer-events:none;font-size:15px}
+#hint{position:fixed;left:50%;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 66px);transform:translateX(-50%);background:var(--glass);padding:8px 16px;border-radius:20px;white-space:nowrap;transition:opacity .6s;pointer-events:none;font-size:15px}
 #quit{position:fixed;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);min-height:44px;padding:0 18px;border-radius:22px;background:var(--glass)}
 body:not(.card) #quit{display:none}body.card header,body.card #more,body.card #map,body.card #spots,body.card #foot,body.card #hint{display:none}
-@media (max-width:620px){h1{font-size:21px}#more>*{padding:0 15px}#light button{padding:0 13px}}
-@media (max-height:480px) and (orientation:landscape){#foot{flex-direction:row;align-items:center;padding-top:20px}#light{order:2;padding-left:14px}nav{flex:1;justify-content:flex-start}#more{flex-direction:row}#hint{bottom:78px}#map{width:92px}}
+@media (max-width:620px){h1{font-size:21px}#more>*{padding:0 15px}}
+@media (max-height:480px) and (orientation:landscape){#foot{flex-direction:row;align-items:center;padding-top:20px}nav{flex:1;justify-content:flex-start}#more{flex-direction:row}#hint{bottom:78px}#map{width:92px}}
 #pics{position:fixed;inset:0;background:#0f100fee;display:grid;grid-template-rows:auto 1fr auto;z-index:5}#pics[hidden]{display:none}
 #pics .top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 10px max(16px,env(safe-area-inset-left));font-size:18px;font-weight:700}
 #pics .top button{min-height:44px;padding:0 18px;border-radius:22px;background:var(--ink);color:var(--deep)}
@@ -59,12 +55,10 @@ body:not(.card) #quit{display:none}body.card header,body.card #more,body.card #m
 <div id="more"><button id="vr"><svg class="i" viewBox="0 0 24 24"><path d="M3 8h18v9h-5.5l-2-3h-3l-2 3H3z"/><circle cx="7.6" cy="12" r="1"/><circle cx="16.4" cy="12" r="1"/></svg>כניסה ל-VR</button><button id="pix">תמונות</button></div>
 <div id="hint">גוררים כדי להסתכל, נוגעים בעיגול כדי ללכת</div>
 <div id="foot">
- <div id="light"><div role="group" aria-label="שעה ביום"><button data-m="d" aria-pressed="true"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg>יום</button><button data-m="e" aria-pressed="false"><svg class="i" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></svg>ערב</button></div>
- <button id="lamp" aria-pressed="true"><svg class="i" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.1 1 1.9h5c0-.8.4-1.4 1-1.9A6 6 0 0 0 12 3z"/></svg><span>אורות דולקים</span></button></div>
  <nav id="rooms" aria-label="נקודות בסיור"></nav>
 </div>
 <button id="quit">יציאה מ-VR</button>
 <div id="pics" role="dialog" aria-modal="true" aria-label="תמונות" hidden><div class="top"><span id="cap"></span><button id="shut">חזרה לסיור</button></div><div id="roll" tabindex="0"></div><div id="strip"></div></div>
 <div id="msg" role="status">טוען את בית הקפה</div>
-<script src="tour.js"></script>
+<script src="tour.js?v=3"></script>
 </body></html>
